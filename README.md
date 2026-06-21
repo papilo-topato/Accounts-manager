@@ -6,8 +6,6 @@ Built with privacy in mind, Accounts Manager requires no logins, has no paywalls
 
 ## 📸 App Screenshots
 
-## 📸 App Screenshots
-
 <table align="center" style="border-collapse: collapse; border: none;">
   <tr style="border: none;">
     <td align="center" style="border: none;"><img src="screenshots/home_page.jpeg" width="180" /><br><b>Home Dashboard</b></td>
