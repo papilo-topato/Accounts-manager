@@ -6,13 +6,19 @@ Built with privacy in mind, Accounts Manager requires no logins, has no paywalls
 
 ## 📸 App Screenshots
 
-<p align="center">
-  <img src="screenshots/home_page.jpeg" width="180" />
-  <img src="screenshots/home_dark.jpeg" width="180" />
-  <img src="screenshots/project_details.jpeg" width="180" />
-  <img src="screenshots/add_txn.jpeg" width="180" />
-  <img src="screenshots/crash_log.jpeg" width="180" />
-</p>
+## 📸 App Screenshots
+
+<table align="center" style="border-collapse: collapse; border: none;">
+  <tr style="border: none;">
+    <td align="center" style="border: none;"><img src="screenshots/home_page.jpeg" width="180" /><br><b>Home Dashboard</b></td>
+    <td align="center" style="border: none;"><img src="screenshots/home_dark.jpeg" width="180" /><br><b>Dark Mode</b></td>
+    <td align="center" style="border: none;"><img src="screenshots/project_details.jpeg" width="180" /><br><b>Project Details</b></td>
+  </tr>
+  <tr style="border: none;">
+    <td align="center" style="border: none;"><img src="screenshots/add_txn.jpeg" width="180" /><br><b>Add Transaction</b></td>
+    <td align="center" style="border: none;"><img src="screenshots/crash_log.jpeg" width="180" /><br><b>Developer Console</b></td>
+    <td align="center" style="border: none;"></td> </tr>
+</table>
 
 ## ✨ Key Features
 
