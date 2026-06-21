@@ -1,0 +1,324 @@
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -4,11 +4,14 @@ junit = "4.13.2"
+ junitVersion = "1.1.5"
+ espressoCore = "3.5.1"
+-lifecycleRuntimeKtx = "2.6.1"
+ activityCompose = "1.8.0"
+ kotlin = "2.2.10"
+ composeBom = "2026.02.01"
++room = "2.8.4"
++coroutines = "1.10.2"
++lifecycle = "2.10.0"
++ksp = "2.2.10-2.0.2"
+ 
+ [libraries]
+ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+ junit = { group = "junit", name = "junit", version.ref = "junit" }
+ androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+ androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+-androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
++androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
++androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
++androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
++androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+ androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+ androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+ androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+@@ -19,8 +22,14 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui
+ androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+ androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
++androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
++androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
++androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
++kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+ 
+ [plugins]
+ android-application = { id = "com.android.application", version.ref = "agp" }
+ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
++ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -1,6 +1,7 @@
+ plugins {
+     alias(libs.plugins.android.application)
+     alias(libs.plugins.kotlin.compose)
++    alias(libs.plugins.ksp)
+ }
+ 
+ android {
+@@ -38,6 +39,10 @@ android {
+     }
+ }
+ 
++ksp {
++    arg("room.schemaLocation", "$projectDir/schemas")
++}
++
+ dependencies {
+     implementation(platform(libs.androidx.compose.bom))
+     implementation(libs.androidx.activity.compose)
+@@ -48,6 +53,13 @@ dependencies {
+     implementation(libs.androidx.compose.ui.tooling.preview)
+     implementation(libs.androidx.core.ktx)
+     implementation(libs.androidx.lifecycle.runtime.ktx)
++    implementation(libs.androidx.lifecycle.runtime.compose)
++    implementation(libs.androidx.lifecycle.viewmodel.compose)
++    implementation(libs.androidx.lifecycle.viewmodel.ktx)
++    implementation(libs.androidx.room.ktx)
++    implementation(libs.androidx.room.runtime)
++    implementation(libs.kotlinx.coroutines.android)
++    ksp(libs.androidx.room.compiler)
+     testImplementation(libs.junit)
+     androidTestImplementation(platform(libs.androidx.compose.bom))
+     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+diff --git a/gradle.properties b/gradle.properties
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -14,3 +14,4 @@ org.gradle.configuration-cache=true
+ # Kotlin code style for this project: "official" or "obsolete":
+ kotlin.code.style=official
++android.disallowKotlinSourceSets=false
+diff --git a/app/src/main/res/xml/data_extraction_rules.xml b/app/src/main/res/xml/data_extraction_rules.xml
+--- a/app/src/main/res/xml/data_extraction_rules.xml
++++ b/app/src/main/res/xml/data_extraction_rules.xml
+@@ -1,19 +1,5 @@
+-<?xml version="1.0" encoding="utf-8"?><!--
+-   Sample data extraction rules file; uncomment and customize as necessary.
+-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
+-   for details.
+--->
++<?xml version="1.0" encoding="utf-8"?>
+ <data-extraction-rules>
+-    <cloud-backup>
+-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
+-        <include .../>
+-        <exclude .../>
+-        -->
+-    </cloud-backup>
+-    <!--
+-    <device-transfer>
+-        <include .../>
+-        <exclude .../>
+-    </device-transfer>
+-    -->
++    <cloud-backup />
++    <device-transfer />
+ </data-extraction-rules>
+diff --git a/app/src/main/res/xml/backup_rules.xml b/app/src/main/res/xml/backup_rules.xml
+--- a/app/src/main/res/xml/backup_rules.xml
++++ b/app/src/main/res/xml/backup_rules.xml
+@@ -1,14 +1,2 @@
+-<?xml version="1.0" encoding="utf-8"?><!--
+-   Sample backup rules file; uncomment and customize as necessary.
+-   See https://developer.android.com/guide/topics/data/autobackup
+-   for details.
+-   Note: This file is ignored for devices older than API 31
+-   See https://developer.android.com/about/versions/12/backup-restore
+--->
+-<full-backup-content>
+-    <!--
+-   <include domain="sharedpref" path="."/>
+-   <exclude domain="sharedpref" path="device.xml"/>
+--->
+-</full-backup-content>
++<?xml version="1.0" encoding="utf-8"?>
++<full-backup-content />
+diff --git a/app/src/main/java/com/example/accounts_manager/data/local/entity/ProjectEntity.kt b/app/src/main/java/com/example/accounts_manager/data/local/entity/ProjectEntity.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/accounts_manager/data/local/entity/ProjectEntity.kt
+@@ -0,0 +1,12 @@
++package com.example.accounts_manager.data.local.entity
++
++import androidx.room.Entity
++import androidx.room.PrimaryKey
++
++@Entity(tableName = "projects")
++data class ProjectEntity(
++    @PrimaryKey(autoGenerate = true)
++    val id: Long = 0,
++    val name: String,
++    val createdAt: Long
++)
+diff --git a/app/src/main/java/com/example/accounts_manager/data/local/entity/TransactionEntity.kt b/app/src/main/java/com/example/accounts_manager/data/local/entity/TransactionEntity.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/accounts_manager/data/local/entity/TransactionEntity.kt
+@@ -0,0 +1,37 @@
++package com.example.accounts_manager.data.local.entity
++
++import androidx.room.ColumnInfo
++import androidx.room.Entity
++import androidx.room.ForeignKey
++import androidx.room.Index
++import androidx.room.PrimaryKey
++
++@Entity(
++    tableName = "transactions",
++    foreignKeys = [
++        ForeignKey(
++            entity = ProjectEntity::class,
++            parentColumns = ["id"],
++            childColumns = ["projectId"],
++            onDelete = ForeignKey.CASCADE
++        )
++    ],
++    indices = [
++        Index(value = ["projectId"]),
++        Index(value = ["projectId", "dateMillis"]),
++        Index(value = ["projectId", "title"])
++    ]
++)
++data class TransactionEntity(
++    @PrimaryKey(autoGenerate = true)
++    val id: Long = 0,
++    val projectId: Long,
++    val title: String,
++    val amount: Double,
++    @ColumnInfo(defaultValue = "0")
++    val type: Int,
++    val dateMillis: Long,
++    val notes: String? = null
++)
++
++object TransactionType {
++    const val EXPENSE = 0
++    const val INCOME = 1
++}
+diff --git a/app/src/main/java/com/example/accounts_manager/data/local/dao/ProjectDao.kt b/app/src/main/java/com/example/accounts_manager/data/local/dao/ProjectDao.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/accounts_manager/data/local/dao/ProjectDao.kt
+@@ -0,0 +1,22 @@
++package com.example.accounts_manager.data.local.dao
++
++import androidx.room.Dao
++import androidx.room.Delete
++import androidx.room.Insert
++import androidx.room.OnConflictStrategy
++import androidx.room.Query
++import com.example.accounts_manager.data.local.entity.ProjectEntity
++import kotlinx.coroutines.flow.Flow
++
++@Dao
++interface ProjectDao {
++    @Insert(onConflict = OnConflictStrategy.REPLACE)
++    suspend fun insert(project: ProjectEntity): Long
++
++    @Delete
++    suspend fun delete(project: ProjectEntity)
++
++    @Query("SELECT * FROM projects ORDER BY createdAt DESC")
++    fun getAllProjects(): Flow<List<ProjectEntity>>
++}
+diff --git a/app/src/main/java/com/example/accounts_manager/data/local/dao/TransactionDao.kt b/app/src/main/java/com/example/accounts_manager/data/local/dao/TransactionDao.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/accounts_manager/data/local/dao/TransactionDao.kt
+@@ -0,0 +1,51 @@
++package com.example.accounts_manager.data.local.dao
++
++import androidx.room.Dao
++import androidx.room.Delete
++import androidx.room.Insert
++import androidx.room.OnConflictStrategy
++import androidx.room.Query
++import androidx.room.Update
++import com.example.accounts_manager.data.local.entity.TransactionEntity
++import kotlinx.coroutines.flow.Flow
++
++@Dao
++interface TransactionDao {
++    @Insert(onConflict = OnConflictStrategy.REPLACE)
++    suspend fun insert(transaction: TransactionEntity): Long
++
++    @Update
++    suspend fun update(transaction: TransactionEntity)
++
++    @Delete
++    suspend fun delete(transaction: TransactionEntity)
++
++    @Query("SELECT * FROM transactions WHERE projectId = :projectId ORDER BY dateMillis DESC")
++    fun getTransactionsForProject(projectId: Long): Flow<List<TransactionEntity>>
++
++    @Query(
++        "SELECT COALESCE(SUM(amount), 0.0) FROM transactions " +
++            "WHERE projectId = :projectId AND type = 1"
++    )
++    fun getIncomeSum(projectId: Long): Flow<Double>
++
++    @Query(
++        "SELECT COALESCE(SUM(amount), 0.0) FROM transactions " +
++            "WHERE projectId = :projectId AND type = 0"
++    )
++    fun getExpenseSum(projectId: Long): Flow<Double>
++
++    @Query(
++        "SELECT * FROM transactions " +
++            "WHERE projectId = :projectId AND title LIKE '%' || :query || '%' " +
++            "ORDER BY dateMillis DESC"
++    )
++    fun searchTransactionsByTitle(
++        projectId: Long,
++        query: String
++    ): Flow<List<TransactionEntity>>
++}
+diff --git a/app/src/main/java/com/example/accounts_manager/data/local/AppDatabase.kt b/app/src/main/java/com/example/accounts_manager/data/local/AppDatabase.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/accounts_manager/data/local/AppDatabase.kt
+@@ -0,0 +1,24 @@
++package com.example.accounts_manager.data.local
++
++import androidx.room.Database
++import androidx.room.RoomDatabase
++import com.example.accounts_manager.data.local.dao.ProjectDao
++import com.example.accounts_manager.data.local.dao.TransactionDao
++import com.example.accounts_manager.data.local.entity.ProjectEntity
++import com.example.accounts_manager.data.local.entity.TransactionEntity
++
++@Database(
++    entities = [
++        ProjectEntity::class,
++        TransactionEntity::class
++    ],
++    version = 1,
++    exportSchema = true
++)
++abstract class AppDatabase : RoomDatabase() {
++    abstract fun projectDao(): ProjectDao
++    abstract fun transactionDao(): TransactionDao
++}
+diff --git a/app/src/main/java/com/example/accounts_manager/util/CurrencyFormatter.kt b/app/src/main/java/com/example/accounts_manager/util/CurrencyFormatter.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/accounts_manager/util/CurrencyFormatter.kt
+@@ -0,0 +1,26 @@
++package com.example.accounts_manager.util
++
++import java.math.RoundingMode
++
++fun Double.toIndianCurrency(): String {
++    val roundedAmount = toBigDecimal().setScale(2, RoundingMode.HALF_UP).toPlainString()
++    val parts = roundedAmount.split('.')
++    val whole = parts[0]
++    val decimal = parts.getOrElse(1) { "00" }.padEnd(2, '0').take(2)
++    val sign = if (whole.startsWith('-')) "-" else ""
++    val digits = whole.removePrefix("-")
++
++    if (digits.length <= 3) {
++        return "$sign₹$digits.$decimal"
++    }
++
++    val lastThree = digits.takeLast(3)
++    val leading = digits.dropLast(3)
++    val groupedLeading = leading.reversed()
++        .chunked(2)
++        .joinToString(",")
++        .reversed()
++
++    return "$sign₹$groupedLeading,$lastThree.$decimal"
++}
